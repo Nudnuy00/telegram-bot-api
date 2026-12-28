@@ -1,0 +1,35 @@
+name: Build telegram-bot-api (Windows)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout with submodules
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install dependencies via vcpkg
+        shell: pwsh
+        run: |
+          vcpkg install gperf:x64-windows openssl:x64-windows zlib:x64-windows
+
+      - name: Configure and build
+        shell: pwsh
+        run: |
+          mkdir build
+          cd build
+          cmake -A x64 `
+            -DCMAKE_INSTALL_PREFIX:PATH=../out `
+            -DCMAKE_TOOLCHAIN_FILE="$env:VCPKG_INSTALLATION_ROOT/scripts/buildsystems/vcpkg.cmake" `
+            ..
+          cmake --build . --target install --config Release -- /m
+
+      - name: Upload binary artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: telegram-bot-api-windows-x64
+          path: out/bin/*
